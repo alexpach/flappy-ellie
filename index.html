@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#2292ff" />
+    <title>Flappy Ellie 3D — Cartoon Bird Adventure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hud hidden">
+        <div class="hud-top">
+          <div class="pill best-pill">
+            <span class="pill-label">BEST</span>
+            <span id="hud-best" class="pill-value">0</span>
+          </div>
+
+          <div id="hud-score" class="score-big">0</div>
+
+          <div class="hud-controls">
+            <button id="btn-camera" class="icon-btn" title="Switch View (C)" aria-label="Switch Camera View">
+              <span id="camera-label">3RD</span>
+            </button>
+            <button id="btn-mute" class="icon-btn" title="Mute / Unmute (M)" aria-label="Toggle Sound">
+              <span id="mute-icon">🔊</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle center aim reticle (shown in 1st-person view only) -->
+        <div id="reticle" class="reticle hidden">
+          <div class="reticle-wing left"></div>
+          <div class="reticle-dot"></div>
+          <div class="reticle-wing right"></div>
+        </div>
+
+        <!-- Score popup toast -->
+        <div id="score-toast" class="score-toast"></div>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div id="start-screen" class="overlay">
+        <div class="card start-card">
+          <div class="badge">CARTOON 3D</div>
+          <h1 class="title">
+            <span class="title-flappy">FLAPPY</span>
+            <span class="title-ellie">ELLIE</span>
+          </h1>
+          <p class="subtitle">Flap through the pipes in 3rd-person, 1st-person, or classic side view!</p>
+
+          <!-- View selector pills -->
+          <div class="view-selector" role="group" aria-label="Camera View">
+            <button class="view-pill active" data-view="3rd">3RD PERSON</button>
+            <button class="view-pill" data-view="1st">1ST PERSON</button>
+            <button class="view-pill" data-view="side">SIDE VIEW</button>
+          </div>
+
+          <button id="btn-play" class="cta-btn">
+            <span>FLAP TO PLAY</span>
+          </button>
+
+          <div class="controls-hint">
+            <span class="key-chip">TAP / SPACE</span>
+            <span>flap</span>
+            <span class="sep">•</span>
+            <span class="key-chip">C</span>
+            <span>view</span>
+            <span class="sep">•</span>
+            <span class="key-chip">M</span>
+            <span>sound</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-screen" class="overlay hidden">
+        <div class="card gameover-card">
+          <div class="bonk-banner">POOF!</div>
+
+          <div class="medal-row">
+            <div id="medal-badge" class="medal medal-none">
+              <span id="medal-icon">🪶</span>
+            </div>
+            <div class="medal-text">
+              <div id="medal-title" class="medal-title">Keep Flapping!</div>
+              <div id="medal-sub" class="medal-sub">Reach 5 for Bronze</div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">SCORE</div>
+              <div id="final-score" class="stat-value">0</div>
+            </div>
+            <div class="stat-box highlight">
+              <div class="stat-label">BEST</div>
+              <div id="final-best" class="stat-value">0</div>
+            </div>
+          </div>
+
+          <div id="new-best-banner" class="new-best hidden">★ NEW HIGH SCORE! ★</div>
+
+          <button id="btn-restart" class="cta-btn">
+            <span>FLY AGAIN</span>
+          </button>
+          <div class="restart-hint">Tap or press SPACE to retry</div>
+        </div>
+      </div>
+
+      <!-- Impact Flash Overlay -->
+      <div id="flash-overlay" class="flash-overlay"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
