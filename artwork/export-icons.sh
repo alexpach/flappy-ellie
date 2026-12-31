@@ -13,5 +13,5 @@ for size in 32 180 192 512; do
 done
 
 # Leave room for circular and other launcher masks around the tail and beak.
-magick public/ellie-512.png -virtual-pixel edge -distort SRT 0.68 \
+magick public/ellie-512.png -virtual-pixel edge -distort SRT 0.68,0 \
     -alpha off -strip PNG24:public/ellie-maskable.png
