@@ -23,10 +23,10 @@ export class CartoonParticles {
     this.puffMat = makeToonMaterial(0xffffff, { bands: 3 });
 
     this.featherMats = [
-      makeToonMaterial(0xffd43b, { bands: 3 }),
-      makeToonMaterial(0xff9f1c, { bands: 3 }),
-      makeToonMaterial(0xff5e78, { bands: 3 }),
-      makeToonMaterial(0xfff5c2, { bands: 3 }),
+      this.whiteMat,
+      makeToonMaterial(0x373141, { bands: 3 }),
+      this.whiteMat,
+      makeToonMaterial(0x795954, { bands: 3 }),
       makeToonMaterial(0xffffff, { bands: 3 }),
     ];
   }

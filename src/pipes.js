@@ -176,11 +176,13 @@ export class PipeManager {
 
     pipe.group.position.set(0, 0, zPos);
     pipe.bottomGroup.position.y = gapY - gapHeight / 2;
+    pipe.topGroup.visible = true;
     pipe.topGroup.position.y = gapY + gapHeight / 2;
 
     pipe.ringGroup.visible = true;
     pipe.ringGroup.position.set(0, gapY, 0);
     pipe.ringGroup.scale.setScalar(1);
+    pipe.starMesh.scale.setScalar(1);
   }
 
   reset() {
@@ -194,28 +196,32 @@ export class PipeManager {
     }
   }
 
-  update(dt, playerZ, elapsed) {
+  update(dt, playerZ, elapsed, cameraMode) {
     for (const pipe of this.pipes) {
       if (pipe.z > playerZ + 18) {
         this._configurePipe(pipe, this.nextSpawnZ);
         this.nextSpawnZ -= PIPE_SPACING;
       }
 
-      if (pipe.ringGroup.visible) {
-        pipe.ringGroup.position.y =
-          pipe.gapY + Math.sin(elapsed * 3.0 + pipe.z * 0.2) * 0.16;
-        pipe.starMesh.rotation.y = elapsed * 2.6;
-        pipe.starMesh.rotation.x = elapsed * 1.4;
+      // Clear the view just before the camera reaches the rim. Physics stays intact.
+      const distance = Math.abs(playerZ - pipe.z);
+      const entering = cameraMode === '1st' && distance <= PIPE_COLLAR_RADIUS + 0.5;
+      pipe.topGroup.visible = !entering;
 
-        if (pipe.ringCollectAnim > 0) {
-          pipe.ringCollectAnim += dt * 5.0;
-          const s = 1 + pipe.ringCollectAnim * 1.25;
-          pipe.ringGroup.scale.setScalar(s);
-          if (pipe.ringCollectAnim >= 1) {
-            pipe.ringGroup.visible = false;
-          }
-        }
+      // Let collection finish even when the camera is passing through the ring.
+      if (pipe.ringCollectAnim > 0 && pipe.ringCollectAnim < 1) {
+        pipe.ringCollectAnim += dt * 5;
+        pipe.ringGroup.scale.setScalar(1 + pipe.ringCollectAnim * 1.25);
       }
+      pipe.ringGroup.visible = !entering && pipe.ringCollectAnim < 1;
+      if (!pipe.ringGroup.visible) continue;
+
+      pipe.ringGroup.position.y =
+        pipe.gapY + Math.sin(elapsed * 3.0 + pipe.z * 0.2) * 0.16;
+      pipe.starMesh.rotation.y = elapsed * 2.6;
+      pipe.starMesh.rotation.x = elapsed * 1.4;
+      pipe.starMesh.scale.setScalar(cameraMode === '1st'
+        ? THREE.MathUtils.smoothstep(distance, 3, 8) : 1);
     }
   }
 

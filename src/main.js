@@ -47,6 +47,8 @@ const btnMute = document.getElementById('btn-mute');
 const muteIconEl = document.getElementById('mute-icon');
 const btnCamera = document.getElementById('btn-camera');
 const cameraLabelEl = document.getElementById('camera-label');
+// Share the same controls and camera state on both menus.
+btnRestart.before(startScreenEl.querySelector('.view-selector').cloneNode(true));
 const viewPills = document.querySelectorAll('.view-pill');
 
 // ============ THREE.JS SETUP ============
@@ -55,8 +57,6 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -73,8 +73,29 @@ const camera = new THREE.PerspectiveCamera(
 scene.add(camera);
 
 // ============ GAME MODULES ============
-const world = new CartoonWorld(scene);
+// Render Ellie once for the menu using the same model and WebGL context as the game.
+function drawPortrait(bird) {
+  const portrait = document.getElementById('ellie-portrait');
+  const studio = new THREE.Scene();
+  studio.background = new THREE.Color(0xfff9e6);
+  const lens = new THREE.OrthographicCamera(-1.5, 1.5, 0.8, -0.8, 0.1, 10);
+  lens.position.set(1.12, 0.85, -5);
+  lens.lookAt(0, 0.025, 0);
+  const key = new THREE.DirectionalLight(0xfff4eb, 1.65);
+  key.position.set(-3, 6, -3);
+  studio.add(new THREE.HemisphereLight(0xfffaff, 0xad9bd4, 1.15), key, bird.bodyGroup);
+  bird.update(0, 0.2, 0, true);
+  bird.bodyGroup.rotation.z = 0.12;
+  renderer.setSize(portrait.width, portrait.height, false);
+  renderer.render(studio, lens);
+  portrait.getContext('2d').drawImage(canvas, 0, 0);
+}
+
 const bird = new CartoonBird();
+drawPortrait(bird);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+const world = new CartoonWorld(scene);
 camera.add(bird.fpRig);
 scene.add(bird.bodyGroup);
 
@@ -127,7 +148,9 @@ function setCameraMode(mode, playSound = true) {
   reticleEl.classList.toggle('hidden', mode !== '1st');
 
   viewPills.forEach((pill) => {
-    pill.classList.toggle('active', pill.dataset.view === mode);
+    const selected = pill.dataset.view === mode;
+    pill.classList.toggle('active', selected);
+    pill.setAttribute('aria-pressed', String(selected));
   });
 
   if (playSound) audio.playClick();
@@ -355,7 +378,6 @@ function animate(now) {
     cameraPitch = Math.cos(elapsed * 2.4) * 0.08;
     cameraRoll = Math.sin(elapsed * 1.2) * 0.025;
 
-    world.update(dt, playerZ, elapsed);
     for (const p of pipes.pipes) {
       p.group.visible = false;
     }
@@ -396,7 +418,8 @@ function animate(now) {
 
         world.setScore(score);
         audio.playScore(score);
-        particles.burstScore(0, scoredPipe.gapY, scoredPipe.z - 0.5);
+        // In first person the burst would spawn directly on the lens.
+        if (cameraMode !== '1st') particles.burstScore(0, scoredPipe.gapY, scoredPipe.z - 0.5);
 
         if (score % 10 === 0) {
           showScoreToast(`★ ${score}! ★`);
@@ -421,16 +444,14 @@ function animate(now) {
     camera.fov = THREE.MathUtils.lerp(camera.fov, baseFov + fovBoost, Math.min(1, dt * 6));
     camera.updateProjectionMatrix();
 
-    world.update(dt, playerZ, elapsed);
-    pipes.update(dt, playerZ, elapsed);
     bird.update(dt, elapsed, velocityY, false);
   } else if (state === 'gameover') {
     gameOverCooldown = Math.max(0, gameOverCooldown - dt);
     shakeAmount = Math.max(0, shakeAmount - dt * 2.1);
-
-    world.update(dt, playerZ, elapsed);
-    pipes.update(dt, playerZ, elapsed);
   }
+
+  world.update(dt, playerZ, elapsed, cameraMode, camera.aspect);
+  if (state !== 'start') pipes.update(dt, playerZ, elapsed, cameraMode);
 
   // Smooth FOV update on start/gameover too (e.g., when switching views or rotating phone)
   if (state !== 'playing') {
@@ -449,6 +470,8 @@ function animate(now) {
   bird.bodyGroup.rotation.set(cameraPitch * 0.9, 0, cameraRoll);
 
   if (cameraMode === '1st') {
+    // Keep the wingtips in the corners on narrower displays.
+    bird.fpWings.scale.x = THREE.MathUtils.clamp(camera.aspect * 0.9, 0.52, 1.2);
     camera.position.set(shakeX, playerY + shakeY, playerZ);
     camera.rotation.order = 'YXZ';
     camera.rotation.set(cameraPitch, 0, cameraRoll);

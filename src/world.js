@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addCartoonOutline, makeToonMaterial } from './toon.js';
+import { SkyEvents } from './sky-events.js';
 
 const CHUNK_LENGTH = 36;
 const NUM_CHUNKS = 7;
@@ -54,7 +55,9 @@ export class CartoonWorld {
     this._initChunks();
     this._initClouds();
     this._initBalloons();
+    this._initButterflies();
     this._initWindStreaks();
+    this.skyEvents = new SkyEvents(scene);
   }
 
   _initLights() {
@@ -194,6 +197,7 @@ export class CartoonWorld {
       makeToonMaterial(0x45d95b),
       makeToonMaterial(0x24b47e),
     ];
+    const blossomMat = makeToonMaterial(0xffabc9);
     const pineMat = makeToonMaterial(0x1f9e55);
     const fenceMat = makeToonMaterial(0xfff5dc);
     const flowerColors = [0xff5e8a, 0xffd93d, 0x6ecbff, 0xffffff];
@@ -214,6 +218,7 @@ export class CartoonWorld {
     for (let i = 0; i < NUM_CHUNKS; i++) {
       const chunk = new THREE.Group();
       chunk.position.z = -i * CHUNK_LENGTH;
+      chunk.userData.crowns = [];
 
       const ground = new THREE.Mesh(groundGeo, grassMat);
       ground.rotation.x = -Math.PI / 2;
@@ -306,6 +311,7 @@ export class CartoonWorld {
             crown2.castShadow = true;
             addCartoonOutline(crown2, 1.07);
             tree.add(crown2);
+            chunk.userData.crowns.push({ crown1, crown2, crownMat, blossomMat });
           } else {
             // Layered cartoon pine
             for (let l = 0; l < 2; l++) {
@@ -342,9 +348,49 @@ export class CartoonWorld {
         }
       }
 
+      this._randomizeTrees(chunk);
       this.scene.add(chunk);
       this.chunks.push(chunk);
     }
+  }
+
+  _randomizeTrees(chunk) {
+    const spring = Math.random() < 0.28;
+    for (const { crown1, crown2, crownMat, blossomMat } of chunk.userData.crowns) {
+      crown1.material = crown2.material = spring ? blossomMat : crownMat;
+    }
+  }
+
+  _initButterflies() {
+    this.butterflies = [];
+    const wing = new THREE.SphereGeometry(1, 10, 8);
+    const shades = [0xffbf30, 0xff6299, 0x7f88ff].map(color =>
+      new THREE.MeshBasicMaterial({ color })
+    );
+    for (let i = 0; i < 14; i++) {
+      const butterfly = new THREE.Group();
+      for (const side of [-1, 1]) {
+        const pivot = new THREE.Group();
+        const lobe = new THREE.Mesh(wing, shades[i % shades.length]);
+        lobe.scale.set(0.23, 0.04, 0.15);
+        lobe.position.x = side * 0.21;
+        addCartoonOutline(lobe, [1.1, 1.35, 1.14]);
+        pivot.add(lobe);
+        butterfly.add(pivot);
+      }
+      this._placeButterfly(butterfly, -i * 13);
+      this.scene.add(butterfly);
+      this.butterflies.push(butterfly);
+    }
+  }
+
+  _placeButterfly(butterfly, z) {
+    butterfly.position.z = z - Math.random() * 9;
+    butterfly.userData = {
+      x: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 2),
+      y: 1.5 + Math.random() * 4,
+      phase: Math.random() * Math.PI * 2,
+    };
   }
 
   _initClouds() {
@@ -435,12 +481,16 @@ export class CartoonWorld {
 
   setScore(score) {
     this.paletteIndex = Math.floor(score / 10) % SKY_PALETTES.length;
+    this.skyEvents.setScore(score);
   }
 
   reset() {
     this.paletteIndex = 0;
+    this.skyEvents.reset();
+    this.butterflies.forEach((butterfly, i) => this._placeButterfly(butterfly, -i * 13));
     this.chunks.forEach((chunk, i) => {
       chunk.position.z = -i * CHUNK_LENGTH;
+      this._randomizeTrees(chunk);
     });
     this.clouds.forEach((cloud, i) => {
       cloud.position.z = -i * 13 - 10;
@@ -453,7 +503,19 @@ export class CartoonWorld {
     });
   }
 
-  update(dt, playerZ, elapsed) {
+  update(dt, playerZ, elapsed, cameraMode, aspect) {
+    this.skyEvents.update(dt, playerZ, cameraMode, aspect);
+    for (const butterfly of this.butterflies) {
+      if (butterfly.position.z > playerZ + 14) this._placeButterfly(butterfly, playerZ - 160);
+      const { x, y, phase } = butterfly.userData;
+      const t = elapsed + phase;
+      butterfly.position.x = x + Math.sin(t * 1.7);
+      butterfly.position.y = y + Math.sin(t * 3) * 0.5;
+      butterfly.rotation.y = Math.sin(t);
+      butterfly.children[0].rotation.z = -(0.45 + 0.82 * Math.sin(t * 22));
+      butterfly.children[1].rotation.z = -butterfly.children[0].rotation.z;
+    }
+
     // Track player with directional shadow frustum
     this.dirLight.position.set(16, 36, playerZ + 14);
     this.dirLightTarget.position.set(0, 0, playerZ - 14);
@@ -484,6 +546,7 @@ export class CartoonWorld {
     for (const chunk of this.chunks) {
       if (chunk.position.z > playerZ + CHUNK_LENGTH) {
         chunk.position.z -= totalLen;
+        this._randomizeTrees(chunk);
       }
     }
 

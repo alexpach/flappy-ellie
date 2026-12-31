@@ -237,19 +237,10 @@ body,
   }
 }
 
-.badge {
-  display: inline-block;
-  padding: 5px 14px;
-  background: var(--sky);
-  border: 3px solid var(--ink);
-  border-radius: 999px;
-  box-shadow: 0 3px 0 var(--ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  color: #ffffff;
-  -webkit-text-stroke: 1px var(--ink);
-  margin-bottom: 10px;
+#ellie-portrait {
+  display: block;
+  height: clamp(64px, 13dvh, 112px);
+  margin: -10px auto 4px;
 }
 
 .title {
@@ -517,10 +508,9 @@ body,
     box-shadow: 0 7px 0 var(--ink);
   }
 
-  .badge {
-    margin-bottom: 6px;
-    padding: 3px 10px;
-    font-size: 0.7rem;
+  #ellie-portrait {
+    height: 50px;
+    margin: -6px auto 2px;
   }
 
   .title {
@@ -589,6 +579,34 @@ body,
 
   .stat-value {
     font-size: 1.55rem;
+  }
+}
+
+/* Leave room for the view selector and high score banner on short screens. */
+@media (min-width: 520px) and (max-height: 410px) and (orientation: landscape) {
+  .gameover-card {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    column-gap: 10px;
+    padding-block: 8px 12px;
+  }
+
+  .gameover-card > :is(.bonk-banner, .view-selector, .cta-btn, .restart-hint) {
+    grid-column: 1 / -1;
+  }
+
+  .bonk-banner:has(~ .new-best:not(.hidden)) {
+    grid-column: 1;
+  }
+
+  .new-best {
+    grid-area: 1 / 2;
+    place-self: center;
+    margin-bottom: 8px;
+  }
+
+  .stats-grid {
+    margin-bottom: 12px;
   }
 }
 

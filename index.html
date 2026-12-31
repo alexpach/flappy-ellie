@@ -9,7 +9,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#2292ff" />
-    <title>Flappy Ellie 3D — Cartoon Bird Adventure</title>
+    <title>Flappy Ellie 3D | Shima-Enaga Adventure</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -55,12 +55,12 @@
       <!-- Start Screen Overlay -->
       <div id="start-screen" class="overlay">
         <div class="card start-card">
-          <div class="badge">CARTOON 3D</div>
+          <canvas id="ellie-portrait" width="480" height="256" role="img" aria-label="Ellie, a fluffy white Shima-Enaga"></canvas>
           <h1 class="title">
             <span class="title-flappy">FLAPPY</span>
             <span class="title-ellie">ELLIE</span>
           </h1>
-          <p class="subtitle">Flap through the pipes in 3rd-person, 1st-person, or classic side view!</p>
+          <p class="subtitle">Guide Ellie the Shima-Enaga through the pipes and watch the sky for surprises!</p>
 
           <!-- View selector pills -->
           <div class="view-selector" role="group" aria-label="Camera View">
@@ -117,7 +117,7 @@
           <button id="btn-restart" class="cta-btn">
             <span>FLY AGAIN</span>
           </button>
-          <div class="restart-hint">Tap or press SPACE to retry</div>
+          <div class="restart-hint">C to switch view • SPACE to retry</div>
         </div>
       </div>
 
