@@ -4,14 +4,24 @@
 set -euo pipefail
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 mkdir -p tmp/icon
-"$chrome" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
-    --user-data-dir="$PWD/tmp/icon/chrome" --window-size=1024,1024 \
-    --screenshot="$PWD/tmp/icon/master.png" "file://$PWD/artwork/ellie-icon.svg"
+
+render() { # svg png
+    "$chrome" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=2 \
+        --user-data-dir="$PWD/tmp/icon/chrome" --window-size=1024,1024 \
+        --screenshot="$PWD/$2" "file://$PWD/$1"
+}
+
+shrink() { # png size output
+    magick "$1" -filter Lanczos -resize "$2x$2" -alpha off -strip "PNG24:$3"
+}
+
+render artwork/ellie-icon.svg tmp/icon/master.png
 for size in 32 180 192 512; do
-    magick tmp/icon/master.png -filter Lanczos -resize "${size}x${size}" \
-        -alpha off -strip "PNG24:public/ellie-$size.png"
+    shrink tmp/icon/master.png "$size" "public/ellie-$size.png"
 done
 
-# Leave room for circular and other launcher masks around the tail and beak.
-magick public/ellie-512.png -virtual-pixel edge -distort SRT 0.68,0 \
-    -alpha off -strip PNG24:public/ellie-maskable.png
+# Zoom out to leave room for circular launcher masks around the tail and beak.
+sed 's/viewBox="0 0 1024 1024"/viewBox="-241 -241 1506 1506"/' \
+    artwork/ellie-icon.svg >tmp/icon/maskable.svg
+render tmp/icon/maskable.svg tmp/icon/maskable.png
+shrink tmp/icon/maskable.png 512 public/ellie-maskable.png
