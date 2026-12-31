@@ -18,6 +18,7 @@ const START_Y = 8.2;
 const STORAGE_KEY = 'flappy-ellie-3d-best';
 
 const CAMERA_MODES = ['3rd', '1st', 'side'];
+const DEFAULT_CAMERA = '3rd';
 const CAMERA_LABELS = {
   '3rd': '3RD',
   '1st': '1ST',
@@ -26,6 +27,7 @@ const CAMERA_LABELS = {
 
 // ============ DOM ELEMENTS ============
 const canvas = document.getElementById('game-canvas');
+const touchScreen = window.matchMedia('(pointer: coarse)').matches;
 const hudEl = document.getElementById('hud');
 const hudScoreEl = document.getElementById('hud-score');
 const hudBestEl = document.getElementById('hud-best');
@@ -93,9 +95,8 @@ function drawPortrait(bird) {
 
 const bird = new CartoonBird();
 drawPortrait(bird);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
 const world = new CartoonWorld(scene);
+if (touchScreen) world.dirLight.shadow.mapSize.set(1024, 1024);
 camera.add(bird.fpRig);
 scene.add(bird.bodyGroup);
 
@@ -105,9 +106,14 @@ const audio = new CartoonAudio();
 
 // ============ GAME STATE ============
 let state = 'start'; // 'start' | 'playing' | 'gameover'
-let cameraMode = '3rd'; // Default to 3rd-person view! ('3rd' | '1st' | 'side')
+let cameraMode = DEFAULT_CAMERA;
 let score = 0;
-let bestScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
+let bestScore = 0;
+try {
+  bestScore = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+} catch {
+  // Storage may be blocked in a private or embedded browser.
+}
 let playerY = START_Y;
 let playerZ = 0;
 let velocityY = 0;
@@ -121,12 +127,10 @@ hudBestEl.textContent = String(bestScore);
 
 // ============ RESPONSIVE VIEWPORT FRAMING ============
 function getViewportProfile() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  const aspect = w / Math.max(1, h);
+  const aspect = camera.aspect;
   const isPortrait = aspect < 0.85;
   const isUltraWide = aspect > 2.0; // Landscape iPhone / Duo spanning
-  return { w, h, aspect, isPortrait, isUltraWide };
+  return { isPortrait, isUltraWide };
 }
 
 function getBaseFov() {
@@ -163,7 +167,7 @@ function cycleCameraMode() {
 }
 
 // Initialize default 3rd-person mode silently
-setCameraMode('3rd', false);
+setCameraMode(DEFAULT_CAMERA, false);
 
 // ============ HELPERS ============
 function triggerFlash() {
@@ -263,7 +267,11 @@ function triggerGameOver() {
   const isNewBest = score > bestScore;
   if (isNewBest) {
     bestScore = score;
-    localStorage.setItem(STORAGE_KEY, String(bestScore));
+    try {
+      localStorage.setItem(STORAGE_KEY, String(bestScore));
+    } catch {
+      // Keep the session high score even when storage isn't available.
+    }
   }
 
   finalScoreEl.textContent = String(score);
@@ -350,18 +358,26 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 function handleResize() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  camera.aspect = w / Math.max(1, h);
-  camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(w, h);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!w || !h) return;
+
+  // On a segmented display, extend the scenery beyond the playable panel.
+  const style = getComputedStyle(canvas);
+  const panelWidth = parseFloat(style.getPropertyValue('--segment-width')) || w;
+  const panelHeight = parseFloat(style.getPropertyValue('--segment-height')) || h;
+  camera.setViewOffset(panelWidth, panelHeight, 0, 0, w, h);
+
+  // Bound GPU work when a phone unfolds or a tablet runs at high pixel density.
+  const limit = touchScreen ? Math.sqrt(1500000 / (w * h)) : 2;
+  renderer.setDrawingBufferSize(w, h, Math.min(window.devicePixelRatio, 2, limit));
 }
 
-window.addEventListener('resize', handleResize);
-window.addEventListener('orientationchange', () => {
-  setTimeout(handleResize, 120);
-});
+handleResize();
+new ResizeObserver(handleResize).observe(canvas);
+for (const axis of ['horizontal', 'vertical']) {
+  window.matchMedia(`(${axis}-viewport-segments: 2)`).addEventListener('change', handleResize);
+}
 
 // ============ MAIN LOOP ============
 let lastTime = performance.now();
@@ -478,7 +494,7 @@ function animate(now) {
   } else if (cameraMode === 'side') {
     // Classic left-to-right 2.5D Flappy Bird side view!
     const sideDist = isPortrait ? 24 : 18.5;
-    const lookAhead = isPortrait ? 4.5 : 7.5;
+    const lookAhead = Math.min(isPortrait ? 4.5 : 7.5, camera.aspect * 8);
     const camY = THREE.MathUtils.clamp(playerY * 0.35 + 6.4, 7.2, 12.2);
     camera.position.set(sideDist + shakeX, camY + shakeY, playerZ - lookAhead);
     camera.lookAt(0, camY - 0.2, playerZ - lookAhead);

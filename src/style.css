@@ -10,6 +10,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  --aim-x: 50%;
+  --aim-y: 50%;
 }
 
 * {
@@ -87,7 +89,7 @@ body,
 
 .score-big {
   position: absolute;
-  left: 50%;
+  left: var(--aim-x);
   top: calc(10px + var(--safe-top));
   transform: translateX(-50%);
   font-size: clamp(2.6rem, 7vw, 4.5rem);
@@ -140,8 +142,8 @@ body,
 /* Subtle First-Person Level-Flight Reticle */
 .reticle {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: var(--aim-x);
+  top: var(--aim-y);
   transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
@@ -168,8 +170,8 @@ body,
 /* Score Toast */
 .score-toast {
   position: absolute;
-  left: 50%;
-  top: 32%;
+  left: var(--aim-x);
+  top: calc(var(--aim-y) * 0.64);
   transform: translate(-50%, -50%) scale(0.6);
   font-size: 1.9rem;
   font-weight: 700;
@@ -467,7 +469,12 @@ body,
   color: var(--ink);
 }
 
-.restart-hint {
+.touch-hint {
+  display: none;
+}
+
+.restart-hint,
+.touch-hint {
   margin-top: 10px;
   font-size: 0.82rem;
   font-weight: 600;
@@ -491,7 +498,7 @@ body,
 }
 
 /* ============ IPHONE HORIZONTAL (LANDSCAPE) COMPACT LAYOUT ============ */
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 500px) and (orientation: landscape), (vertical-viewport-segments: 2) {
   .hud-top {
     padding: calc(8px + var(--safe-top)) calc(14px + var(--safe-right)) 0 calc(14px + var(--safe-left));
   }
@@ -522,7 +529,7 @@ body,
 
   .title-flappy,
   .title-ellie {
-    font-size: 2.1rem;
+    font-size: min(2.1rem, 7.5vw);
     -webkit-text-stroke: 2.5px var(--ink);
   }
 
@@ -583,7 +590,7 @@ body,
 }
 
 /* Leave room for the view selector and high score banner on short screens. */
-@media (min-width: 520px) and (max-height: 410px) and (orientation: landscape) {
+@media (min-width: 460px) and (max-height: 410px) and (orientation: landscape) {
   .gameover-card {
     display: grid;
     grid-template-columns: 1.35fr 1fr;
@@ -591,7 +598,7 @@ body,
     padding-block: 8px 12px;
   }
 
-  .gameover-card > :is(.bonk-banner, .view-selector, .cta-btn, .restart-hint) {
+  .gameover-card > :is(.bonk-banner, .view-selector, .cta-btn, .restart-hint, .touch-hint) {
     grid-column: 1 / -1;
   }
 
@@ -628,16 +635,74 @@ body,
   }
 }
 
-/* ============ DUAL-SCREEN / FOLDABLE / IPHONE DUO SPANNING ============ */
-@media (horizontal-viewport-segments: 2) {
-  .overlay {
-    justify-content: flex-start;
-    padding-left: calc(env(viewport-segment-left 0 0, 0px) + 16px);
-    padding-right: calc(100vw - env(viewport-segment-right 0 0, 50vw) + 16px);
+@media (pointer: coarse) {
+  .controls-hint, .restart-hint {
+    display: none;
+  }
+
+  .touch-hint {
+    display: block;
+    margin-top: 14px;
+  }
+
+  .view-pill {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 370px), (horizontal-viewport-segments: 2) {
+  .view-pill {
+    padding-inline: 2px;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-height: 370px), (vertical-viewport-segments: 2) {
+  .touch-hint, .controls-hint, .restart-hint {
+    display: none;
   }
 
   .card {
-    width: min(400px, calc(env(viewport-segment-width 0 0, 50vw) - 32px));
-    margin: 0 auto;
+    padding-block: 8px 14px;
+  }
+}
+
+@media (max-height: 300px), (vertical-viewport-segments: 2) {
+  .subtitle, .bonk-banner {
+    display: none;
+  }
+
+  .new-best {
+    grid-area: auto / 1 / auto / -1;
+    padding-block: 1px;
+    font-size: 0.75rem;
+    margin-bottom: 4px;
+  }
+}
+
+/* On divided screens, keep each menu and the flight path clear of the hinge. */
+@media (horizontal-viewport-segments: 2) {
+  :root {
+    --segment-width: env(viewport-segment-width 0 0, 50vw);
+    --aim-x: calc(var(--segment-width) / 2);
+  }
+
+  .overlay {
+    padding-right: calc(100vw - var(--segment-width) + 16px);
+  }
+}
+
+@media (vertical-viewport-segments: 2) {
+  :root {
+    --segment-height: env(viewport-segment-height 0 0, 50vh);
+    --aim-y: calc(var(--segment-height) / 2);
+  }
+
+  .overlay {
+    padding-bottom: calc(100dvh - var(--segment-height) + 16px);
+  }
+
+  .card {
+    max-height: calc(var(--segment-height) - var(--safe-top) - 32px);
   }
 }
